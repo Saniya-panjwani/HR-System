@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Performance — PeopleOS HR</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.11.0/dist/tabler-icons.min.css"/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<div class="overlay" id="sidebar-overlay"></div>
+
+<aside id="sidebar">
+  <div class="sidebar-brand"><div class="brand-name">PeopleOS</div><div class="brand-sub">HR Management Platform</div></div>
+  <div class="nav-section-label">Overview</div>
+  <nav class="sidebar-nav">
+    <a href="../index.html"    class="nav-link"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+    <a href="employees.html"  class="nav-link"><i class="ti ti-users"></i> Team Directory</a>
+  </nav>
+  <div class="nav-section-label">Management</div>
+  <nav class="sidebar-nav">
+    <a href="attendance.html" class="nav-link"><i class="ti ti-clock"></i> Attendance</a>
+    <a href="leave.html"      class="nav-link"><i class="ti ti-calendar-off"></i> Leave</a>
+    <a href="payroll.html"    class="nav-link"><i class="ti ti-credit-card"></i> Payroll</a>
+    <a href="performance.html"class="nav-link active"><i class="ti ti-chart-line"></i> Performance</a>
+  </nav>
+  <div class="nav-section-label">Tools</div>
+  <nav class="sidebar-nav">
+    <a href="calendar.html"   class="nav-link"><i class="ti ti-calendar"></i> Calendar</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">AD</div>
+      <div><div class="user-name">Alex Davis</div><div class="user-role">HR Manager</div></div>
+    </div>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button id="sidebar-toggle" class="d-lg-none"><i class="ti ti-menu-2"></i></button>
+  <span class="page-title">Performance Reviews</span>
+  <div class="search-wrap d-none d-md-flex">
+    <i class="ti ti-search"></i>
+    <input type="text" placeholder="Search employee…" id="perf-search" oninput="applyFilters()"/>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm"><i class="ti ti-bell"></i></button>
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#reviewModal">
+    <i class="ti ti-plus"></i> New Review
+  </button>
+</header>
+
+<div id="main-content">
+  <div class="content-inner">
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#fffbeb;color:#f59e0b;"><i class="ti ti-clock"></i></div>
+          <div class="metric-label">Reviews Due</div>
+          <div class="metric-value text-amber" id="kpi-due">34</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#ecfdf5;color:#10b981;"><i class="ti ti-circle-check"></i></div>
+          <div class="metric-label">Completed</div>
+          <div class="metric-value text-green" id="kpi-done">187</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#f5f3ff;color:#8b5cf6;"><i class="ti ti-star"></i></div>
+          <div class="metric-label">Avg Rating</div>
+          <div class="metric-value" id="kpi-avg">4.1<span style="font-size:14px;color:#64748b">/5</span></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#eff6ff;color:#3b82f6;"><i class="ti ti-award"></i></div>
+          <div class="metric-label">Top Performers</div>
+          <div class="metric-value text-accent" id="kpi-top">22</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-lg-5">
+        <div class="card h-100">
+          <div class="card-header-bar">
+            <h6 class="card-title">Rating Distribution</h6>
+            <!-- period filter updates this chart too -->
+            <span class="fs-12 text-muted-hr" id="chart-period-label">Q2 2025</span>
+          </div>
+          <div class="p-3" style="height:220px;"><canvas id="ratingChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-7">
+        <div class="card h-100">
+          <div class="card-header-bar"><h6 class="card-title">Performance by Department</h6></div>
+          <div class="p-4 d-flex flex-column gap-3" id="dept-perf-bars">
+            <!-- filled by JS so it updates per period -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REVIEWS TABLE -->
+    <div class="card mb-4">
+      <div class="card-header-bar">
+        <h6 class="card-title">Performance Reviews</h6>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+
+          <!-- ✅ Filter 1: Status -->
+          <select class="form-select form-select-sm" style="width:auto"
+                  id="status-filter" onchange="applyFilters()">
+            <option value="">All Status</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Draft">Draft</option>
+          </select>
+
+          <!-- ✅ Filter 2: Period — now wired to applyFilters() -->
+          <select class="form-select form-select-sm" style="width:auto"
+                  id="period-filter" onchange="applyFilters()">
+            <option value="">All Periods</option>
+            <option value="Q2 2025">Q2 2025</option>
+            <option value="Q1 2025">Q1 2025</option>
+            <option value="Annual 2024">Annual 2024</option>
+          </select>
+
+          <span class="fs-12 text-muted-hr ms-1" id="filter-count"></span>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="hr-table">
+          <thead>
+            <tr>
+              <th>Employee</th><th>Reviewer</th><th>Period</th>
+              <th>Goals Met</th><th>Rating</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="perf-tbody"></tbody>
+        </table>
+      </div>
+      <!-- empty state -->
+      <div id="perf-empty" style="display:none" class="text-center py-5 text-muted-hr fs-13">
+        <i class="ti ti-search" style="font-size:32px;opacity:.3"></i>
+        <div class="mt-2">No reviews match the selected filters.</div>
+      </div>
+    </div>
+
+    <!-- TOP PERFORMERS -->
+    <div class="card">
+      <div class="card-header-bar">
+        <h6 class="card-title" id="top-title">🏆 Top Performers — Q2 2025</h6>
+      </div>
+      <div class="p-3 row g-3" id="top-performers"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- NEW REVIEW MODAL -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-star me-2 text-accent"></i>New Performance Review</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label">Employee</label>
+            <select class="form-select" id="review-emp-sel"></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Period</label>
+            <select class="form-select" id="review-period-sel">
+              <option>Q2 2025</option><option>Q1 2025</option><option>Annual 2024</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Overall Rating</label>
+            <div class="star-rating" id="star-rating">
+              <span class="star" onclick="setRating(1)">★</span>
+              <span class="star" onclick="setRating(2)">★</span>
+              <span class="star" onclick="setRating(3)">★</span>
+              <span class="star" onclick="setRating(4)">★</span>
+              <span class="star" onclick="setRating(5)">★</span>
+            </div>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Goals Met (%)</label>
+            <input class="form-control" type="number" min="0" max="100" placeholder="85" id="review-goals"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Status</label>
+            <select class="form-select" id="review-status-sel">
+              <option>Draft</option><option>Submitted</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Strengths</label>
+            <textarea class="form-control" rows="2" placeholder="Key strengths observed…"></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Areas for Improvement</label>
+            <textarea class="form-control" rows="2" placeholder="Areas that need development…"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-outline-primary me-1" onclick="alert('Draft saved!')">Save Draft</button>
+        <button class="btn btn-primary" onclick="submitReview()">Submit Review</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW REVIEW MODAL -->
+<div class="modal fade" id="viewReviewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Review Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="review-detail-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-primary" onclick="alert('Edit functionality coming soon')">Edit Review</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="../js/data.js"></script>
+<script>
+
+// ── Extended performance data — 3 periods ──────────────────────────────────
+const ALL_PERFORMANCE = [
+  // Q2 2025
+  { emp:'Sara Johnson',  reviewer:'Alex Davis', period:'Q2 2025',     goals:92, rating:4.6, status:'Submitted' },
+  { emp:'Mike Kim',      reviewer:'Alex Davis', period:'Q2 2025',     goals:78, rating:3.9, status:'Submitted' },
+  { emp:'Lisa Park',     reviewer:'Alex Davis', period:'Q2 2025',     goals:88, rating:4.4, status:'Draft'     },
+  { emp:'Nina Patel',    reviewer:'Alex Davis', period:'Q2 2025',     goals:95, rating:4.8, status:'Submitted' },
+  { emp:'Carlos Rivera', reviewer:'Alex Davis', period:'Q2 2025',     goals:65, rating:3.2, status:'Draft'     },
+  { emp:'Priya Sharma',  reviewer:'Alex Davis', period:'Q2 2025',     goals:80, rating:4.0, status:'Submitted' },
+  { emp:'Rachel Green',  reviewer:'Alex Davis', period:'Q2 2025',     goals:85, rating:4.2, status:'Submitted' },
+  { emp:'Kevin Patel',   reviewer:'Alex Davis', period:'Q2 2025',     goals:72, rating:3.6, status:'Draft'     },
+  // Q1 2025
+  { emp:'Sara Johnson',  reviewer:'Alex Davis', period:'Q1 2025',     goals:89, rating:4.4, status:'Submitted' },
+  { emp:'Mike Kim',      reviewer:'Alex Davis', period:'Q1 2025',     goals:74, rating:3.7, status:'Submitted' },
+  { emp:'Lisa Park',     reviewer:'Alex Davis', period:'Q1 2025',     goals:82, rating:4.1, status:'Submitted' },
+  { emp:'Nina Patel',    reviewer:'Alex Davis', period:'Q1 2025',     goals:91, rating:4.5, status:'Submitted' },
+  { emp:'Carlos Rivera', reviewer:'Alex Davis', period:'Q1 2025',     goals:60, rating:3.0, status:'Submitted' },
+  { emp:'Tom Wilson',    reviewer:'Alex Davis', period:'Q1 2025',     goals:77, rating:3.8, status:'Draft'     },
+  { emp:'James Lee',     reviewer:'Alex Davis', period:'Q1 2025',     goals:83, rating:4.1, status:'Submitted' },
+  { emp:'Amy Chen',      reviewer:'Alex Davis', period:'Q1 2025',     goals:79, rating:3.9, status:'Draft'     },
+  // Annual 2024
+  { emp:'Sara Johnson',  reviewer:'Alex Davis', period:'Annual 2024', goals:87, rating:4.3, status:'Submitted' },
+  { emp:'Mike Kim',      reviewer:'Alex Davis', period:'Annual 2024', goals:70, rating:3.5, status:'Submitted' },
+  { emp:'Lisa Park',     reviewer:'Alex Davis', period:'Annual 2024', goals:84, rating:4.2, status:'Submitted' },
+  { emp:'David Brown',   reviewer:'Alex Davis', period:'Annual 2024', goals:55, rating:2.8, status:'Submitted' },
+  { emp:'Nina Patel',    reviewer:'Alex Davis', period:'Annual 2024', goals:93, rating:4.7, status:'Submitted' },
+  { emp:'James Lee',     reviewer:'Alex Davis', period:'Annual 2024', goals:80, rating:4.0, status:'Submitted' },
+  { emp:'Priya Sharma',  reviewer:'Alex Davis', period:'Annual 2024', goals:75, rating:3.7, status:'Draft'     },
+  { emp:'Kevin Patel',   reviewer:'Alex Davis', period:'Annual 2024', goals:68, rating:3.4, status:'Submitted' },
+];
+
+// Per-period dept averages for the department bar chart
+const DEPT_PERF = {
+  'Q2 2025':     { Engineering:4.4, Sales:4.1, Marketing:4.0, Design:4.3, HR:3.9, Finance:3.8 },
+  'Q1 2025':     { Engineering:4.2, Sales:3.8, Marketing:3.9, Design:4.0, HR:3.7, Finance:3.9 },
+  'Annual 2024': { Engineering:4.3, Sales:3.5, Marketing:3.8, Design:4.1, HR:3.6, Finance:3.7 },
+};
+
+// Per-period rating distribution [1★, 2★, 3★, 4★, 5★]
+const RATING_DIST = {
+  'Q2 2025':     [3,  12, 44, 98,  30],
+  'Q1 2025':     [5,  18, 52, 85,  25],
+  'Annual 2024': [8,  20, 60, 100, 22],
+};
+
+// Comments pool for view modal
+const COMMENTS = [
+  'Excellent communicator; consistently delivers on time. Strong team player.',
+  'Good performance overall. Meets targets reliably. Encouraged to take on stretch projects.',
+  'Shows creativity and initiative. Recommended for the leadership development track.',
+  'Solid technical skills. Key focus areas: documentation practices and knowledge sharing.',
+  'High energy contributor. Slight dip in goal attainment this period; coaching recommended.',
+  'Dependable and detail-oriented. Consistently above expectations on quality metrics.',
+];
+
+let ratingChart;
+let currentRating = 0;
+let viewModal;
+
+document.addEventListener('DOMContentLoaded', () => {
+  viewModal = new bootstrap.Modal(document.getElementById('viewReviewModal'));
+
+  const sel = document.getElementById('review-emp-sel');
+  EMPLOYEES.forEach(e => {
+    sel.innerHTML += `<option>${e.name}</option>`;
+});
+
+  ratingChart = new Chart(document.getElementById('ratingChart'), {
+    type: 'bar',
+    data: buildRatingDataset('Q2 2025'),
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(0,0,0,0.05)' }
+            },
+            x: {
+                grid: { display: false }
+            }
+        }
+    }
+});
+
+renderDeptBars('Q2 2025');
+
+applyFilters();
+});
+
+// ── Build rating chart dataset ─────────────────────────────────────────────
+function buildRatingDataset(period) {
+  const data = period ? RATING_DIST[period] || RATING_DIST['Q2 2025']
+                      : RATING_DIST['Q2 2025'];
+  return {
+    labels: ['1 ★','2 ★','3 ★','4 ★','5 ★'],
+    datasets: [{
+      label: 'Employees',
+      data,
+      backgroundColor: ['#ef4444','#f59e0b','#f59e0b','#10b981','#10b981'],
+      borderRadius: 7, borderSkipped: false
+    }]
+  };
+}
+
+// ── Render department performance bars ────────────────────────────────────
+function renderDeptBars(period) {
+  const depts = period ? DEPT_PERF[period] || DEPT_PERF['Q2 2025'] : DEPT_PERF['Q2 2025'];
+  const getColor = v => v >= 4.3 ? '#10b981' : v >= 4.0 ? '#3b82f6' : v >= 3.7 ? '#f59e0b' : '#ef4444';
+  document.getElementById('dept-perf-bars').innerHTML = Object.entries(depts).map(([dept, avg]) => `
+    <div class="d-flex align-items-center gap-2 fs-13">
+      <span style="min-width:90px">${dept}</span>
+      <div class="progress-bar-wrap flex-fill">
+        <div class="progress-fill" style="width:${avg * 20}%;background:${getColor(avg)}"></div>
+      </div>
+      <span class="fw-700" style="min-width:28px">${avg}</span>
+      <span class="text-amber">★</span>
+    </div>`).join('');
+}
+
+// ── MAIN FILTER FUNCTION — handles BOTH dropdowns + search simultaneously ──
+function applyFilters() {
+  const statusVal = document.getElementById('status-filter').value;
+  const periodVal = document.getElementById('period-filter').value;
+  const searchVal = (document.getElementById('perf-search')?.value || '').toLowerCase();
+
+  let filtered = ALL_PERFORMANCE.filter(r => {
+    const matchStatus = !statusVal || r.status === statusVal;
+    const matchPeriod = !periodVal || r.period === periodVal;
+    const matchSearch = !searchVal || r.emp.toLowerCase().includes(searchVal);
+    return matchStatus && matchPeriod && matchSearch;
+  });
+
+  renderPerfTable(filtered);
+  updateKPIs(filtered);
+
+  // update chart & dept bars to whichever period is selected (or Q2 2025 default)
+  const chartPeriod = periodVal || 'Q2 2025';
+  document.getElementById('chart-period-label').textContent = chartPeriod;
+  document.getElementById('top-title').textContent = `🏆 Top Performers — ${chartPeriod}`;
+
+  const dist = buildRatingDataset(chartPeriod);
+  ratingChart.data.datasets[0].data = dist.datasets[0].data;
+  ratingChart.update();
+  renderDeptBars(chartPeriod);
+
+  // top performers use the same period filter
+  const topSource = periodVal
+    ? ALL_PERFORMANCE.filter(r => r.period === periodVal)
+    : ALL_PERFORMANCE.filter(r => r.period === 'Q2 2025');
+  renderTopPerformers(topSource);
+
+  // filter count hint
+  document.getElementById('filter-count').textContent =
+    `${filtered.length} record${filtered.length !== 1 ? 's' : ''}`;
+
+  // empty state
+  document.getElementById('perf-empty').style.display  = filtered.length === 0 ? '' : 'none';
+}
+
+// ── Render performance table ───────────────────────────────────────────────
+function renderPerfTable(list) {
+  document.getElementById('perf-tbody').innerHTML = list.map((r, i) => `
+    <tr>
+      <td><div class="d-flex align-items-center gap-2">${avatarHTML(r.emp, i)}<span class="emp-name">${r.emp}</span></div></td>
+      <td class="fs-13">${r.reviewer}</td>
+      <td><span class="badge badge-blue">${r.period}</span></td>
+      <td>
+        <div class="d-flex align-items-center gap-2">
+          <div class="progress-bar-wrap" style="width:70px">
+            <div class="progress-fill" style="width:${r.goals}%;background:${r.goals >= 80 ? '#10b981' : '#f59e0b'}"></div>
+          </div>
+          <span class="fs-12 fw-700">${r.goals}%</span>
+        </div>
+      </td>
+      <td class="fw-700">${r.rating} <span class="text-amber">★</span></td>
+      <td>${statusBadge(r.status)}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary" onclick='viewReview(${JSON.stringify(r)}, ${i})'>
+          <i class="ti ti-eye"></i>
+        </button>
+      </td>
+    </tr>`).join('');
+}
+
+// ── KPI updates ──────────────────────────────────────────────────────────
+function updateKPIs(list) {
+  const submitted = list.filter(r => r.status === 'Submitted').length;
+  const draft     = list.filter(r => r.status === 'Draft').length;
+  const avgRating = list.length
+    ? (list.reduce((s, r) => s + r.rating, 0) / list.length).toFixed(1)
+    : '—';
+  const topCount  = list.filter(r => r.rating >= 4.5).length;
+
+  document.getElementById('kpi-due').textContent  = draft;
+  document.getElementById('kpi-done').textContent = submitted;
+  document.getElementById('kpi-avg').innerHTML    =
+    `${avgRating}<span style="font-size:14px;color:#64748b">/5</span>`;
+  document.getElementById('kpi-top').textContent  = topCount;
+}
+
+// ── Top performers grid ──────────────────────────────────────────────────
+function renderTopPerformers(source) {
+  const top = [...source].sort((a, b) => b.rating - a.rating).slice(0, 4);
+  if (top.length === 0) {
+    document.getElementById('top-performers').innerHTML =
+      '<div class="col-12 text-center py-3 text-muted-hr fs-13">No data for selected period.</div>';
+    return;
+  }
+  document.getElementById('top-performers').innerHTML = top.map((r, i) => `
+    <div class="col-6 col-md-3">
+      <div class="text-center p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0">
+        <div class="d-flex justify-content-center mb-2">${avatarHTML(r.emp, i, 48)}</div>
+        <div class="fw-700 fs-13">${r.emp}</div>
+        <div class="fs-12 text-muted-hr mb-2">${r.period}</div>
+        <div class="fw-800" style="font-size:20px;color:#6366f1">${r.rating}</div>
+        <div class="fs-11 text-amber">${'★'.repeat(Math.round(r.rating))}</div>
+        <div class="badge badge-green mt-2">${r.goals}% goals met</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Star rating interaction ───────────────────────────────────────────────
+function setRating(n) {
+  currentRating = n;
+  document.querySelectorAll('#star-rating .star').forEach((s, i) => s.classList.toggle('active', i < n));
+}
+
+// ── View review detail modal ──────────────────────────────────────────────
+function viewReview(r, i) {
+  document.getElementById('review-detail-body').innerHTML = `
+    <div class="d-flex align-items-center gap-3 mb-4 p-3 rounded-3" style="background:#f8fafc">
+      ${avatarHTML(r.emp, i, 48)}
+      <div>
+        <div class="fw-700" style="font-size:16px">${r.emp}</div>
+        <div class="fs-12 text-muted-hr">${r.period} &bull; Reviewed by ${r.reviewer}</div>
+        <div class="mt-1">${statusBadge(r.status)}</div>
+      </div>
+      <div class="ms-auto text-center">
+        <div class="fw-800" style="font-size:32px;color:#6366f1">${r.rating}</div>
+        <div class="text-amber" style="font-size:18px">${'★'.repeat(Math.round(r.rating))}</div>
+      </div>
+    </div>
+    <div class="row g-3 fs-13">
+      <div class="col-6">
+        <div class="form-label">Goals Met</div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="progress-bar-wrap flex-fill">
+            <div class="progress-fill" style="width:${r.goals}%;background:${r.goals >= 80 ? '#10b981' : '#f59e0b'}"></div>
+          </div>
+          <span class="fw-700">${r.goals}%</span>
+        </div>
+      </div>
+      <div class="col-6"><div class="form-label">Overall Rating</div><div class="fw-700">${r.rating} / 5.0</div></div>
+      <div class="col-12">
+        <div class="form-label">Reviewer Comments</div>
+        <div class="p-3 rounded-3 fs-13" style="background:#f8fafc;border:1px solid #e2e8f0">
+          ${COMMENTS[i % COMMENTS.length]}
+        </div>
+      </div>
+    </div>`;
+  viewModal.show();
+}
+
+// ── Submit review ─────────────────────────────────────────────────────────
+function submitReview() {
+  const emp    = document.getElementById('review-emp-sel').value;
+  const period = document.getElementById('review-period-sel').value;
+  const goals  = parseInt(document.getElementById('review-goals').value) || 80;
+  const status = document.getElementById('review-status-sel').value;
+
+  if (currentRating === 0) { alert('Please select a star rating before submitting.'); return; }
+
+  // push into ALL_PERFORMANCE so it shows up in the table
+  ALL_PERFORMANCE.push({ emp, reviewer:'Alex Davis', period, goals, rating: currentRating, status });
+
+  bootstrap.Modal.getInstance(document.getElementById('reviewModal')).hide();
+  currentRating = 0;
+  document.querySelectorAll('#star-rating .star').forEach(s => s.classList.remove('active'));
+  applyFilters();
+  alert(`Review for ${emp} (${period}) saved as "${status}"!`);
+}
+</script>
+</body>
+</html>

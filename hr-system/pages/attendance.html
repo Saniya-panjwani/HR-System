@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Attendance — PeopleOS HR</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.11.0/dist/tabler-icons.min.css"/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<div class="overlay" id="sidebar-overlay"></div>
+
+<aside id="sidebar">
+  <div class="sidebar-brand"><div class="brand-name">PeopleOS</div><div class="brand-sub">HR Management Platform</div></div>
+  <div class="nav-section-label">Overview</div>
+  <nav class="sidebar-nav">
+    <a href="../index.html"    class="nav-link"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+    <a href="employees.html"  class="nav-link"><i class="ti ti-users"></i> Team Directory</a>
+  </nav>
+  <div class="nav-section-label">Management</div>
+  <nav class="sidebar-nav">
+    <a href="attendance.html" class="nav-link active"><i class="ti ti-clock"></i> Attendance</a>
+    <a href="leave.html"      class="nav-link"><i class="ti ti-calendar-off"></i> Leave</a>
+    <a href="payroll.html"    class="nav-link"><i class="ti ti-credit-card"></i> Payroll</a>
+    <a href="performance.html"class="nav-link"><i class="ti ti-chart-line"></i> Performance</a>
+  </nav>
+  <div class="nav-section-label">Tools</div>
+  <nav class="sidebar-nav">
+    <a href="calendar.html"   class="nav-link"><i class="ti ti-calendar"></i> Calendar</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">AD</div>
+      <div><div class="user-name">Alex Davis</div><div class="user-role">HR Manager</div></div>
+    </div>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button id="sidebar-toggle" class="d-lg-none"><i class="ti ti-menu-2"></i></button>
+  <span class="page-title">Attendance Tracking</span>
+  <!-- <div class="search-wrap d-none d-md-flex">
+    <i class="ti ti-search"></i><input type="text" placeholder="Search…"/>
+  </div> -->
+  <button class="btn btn-outline-secondary btn-sm"><i class="ti ti-bell"></i></button>
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#markModal">
+    <i class="ti ti-plus"></i> Mark Attendance
+  </button>
+</header>
+
+<div id="main-content">
+  <div class="content-inner">
+
+    <!-- KPIs — updated by filter -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#ecfdf5;color:#10b981;"><i class="ti ti-user-check"></i></div>
+          <div class="metric-label">Present</div>
+          <div class="metric-value text-green" id="kpi-present">213</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#fef2f2;color:#ef4444;"><i class="ti ti-user-x"></i></div>
+          <div class="metric-label">Absent</div>
+          <div class="metric-value text-red" id="kpi-absent">17</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#fffbeb;color:#f59e0b;"><i class="ti ti-clock-exclamation"></i></div>
+          <div class="metric-label">Late</div>
+          <div class="metric-value text-amber" id="kpi-late">8</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#eff6ff;color:#3b82f6;"><i class="ti ti-home"></i></div>
+          <div class="metric-label">WFH</div>
+          <div class="metric-value" style="color:#3b82f6" id="kpi-wfh">10</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-lg-7">
+        <div class="card">
+          <div class="card-header-bar">
+            <h6 class="card-title">Weekly Attendance Rate</h6>
+            <!-- ✅ FIX: onchange wired to updateWeekChart() -->
+            <select class="form-select form-select-sm" style="width:auto" id="week-filter" onchange="updateWeekChart(this.value)">
+              <option value="this">This Week</option>
+              <option value="last">Last Week</option>
+              <option value="month">Last Month (avg)</option>
+            </select>
+          </div>
+          <!-- range label updates with filter -->
+          <div class="px-4 pt-2 pb-0">
+            <span class="fs-12 text-muted-hr" id="week-range-label"></span>
+          </div>
+          <div class="p-3" style="height:220px;"><canvas id="weekChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-5">
+        <div class="card h-100">
+          <div class="card-header-bar"><h6 class="card-title">By Department</h6></div>
+          <div class="p-3 d-flex flex-column gap-3" id="dept-bars">
+            <!-- filled by JS so it reacts to week filter too -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONTHLY TREND -->
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header-bar">
+            <h6 class="card-title">Monthly Attendance Trend</h6>
+          </div>
+          <div class="p-3" style="height:200px;"><canvas id="monthlyChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DAILY LOG TABLE -->
+    <div class="card">
+      <div class="card-header-bar">
+        <h6 class="card-title">Today's Log — <span id="today-date"></span></h6>
+        <div class="d-flex gap-2">
+          <input class="form-control form-control-sm" placeholder="Search employee…" style="width:180px" oninput="filterAtt(this.value)"/>
+          <button class="btn btn-sm btn-outline-primary" onclick="alert('Exported as CSV!')"><i class="ti ti-download"></i> Export</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="hr-table">
+          <thead>
+            <tr><th>Employee</th><th>Department</th><th>Clock In</th><th>Clock Out</th><th>Hours</th><th>Status</th></tr>
+          </thead>
+          <tbody id="att-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MARK ATTENDANCE MODAL -->
+<div class="modal fade" id="markModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-clock-check me-2 text-accent"></i>Mark Attendance</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Employee</label>
+            <select class="form-select" id="att-emp-sel"></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Status</label>
+            <select class="form-select">
+              <option>Present</option><option>Absent</option><option>WFH</option><option>Late</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Date</label>
+            <input class="form-control" type="date" id="att-date"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Clock In</label>
+            <input class="form-control" type="time" value="09:00"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Clock Out</label>
+            <input class="form-control" type="time" value="17:00"/>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notes</label>
+            <textarea class="form-control" rows="2" placeholder="Optional notes…"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="bootstrap.Modal.getInstance(document.getElementById('markModal')).hide();alert('Attendance marked successfully!')">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="../js/data.js"></script>
+<script>
+// ── Weekly attendance data per period ──────────────────────────────────────
+const WEEKLY_DATA = {
+  this: {
+    label: 'Jun 9 – Jun 13, 2025',
+    days:  ['Monday','Tuesday','Wednesday','Thursday','Friday'],
+    present:[91, 88, 94, 86, 89],
+    absent: [5,  7,  3,  9,  6],
+    late:   [4,  5,  3,  5,  5],
+    dept:   { Engineering:94, Sales:88, Marketing:91, Design:96, HR:100, Finance:82 }
+  },
+  last: {
+    label: 'Jun 2 – Jun 6, 2025',
+    days:  ['Monday','Tuesday','Wednesday','Thursday','Friday'],
+    present:[87, 92, 89, 93, 85],
+    absent: [8,  4,  7,  4,  10],
+    late:   [5,  4,  4,  3,  5],
+    dept:   { Engineering:90, Sales:85, Marketing:88, Design:93, HR:95, Finance:79 }
+  },
+  month: {
+    label: 'May 2025 (weekly avg)',
+    days:  ['Week 1','Week 2','Week 3','Week 4'],
+    present:[89, 91, 86, 90],
+    absent: [6,  5,  9,  6],
+    late:   [5,  4,  5,  4],
+    dept:   { Engineering:91, Sales:86, Marketing:89, Design:94, HR:98, Finance:80 }
+  }
+};
+
+let weekChart;
+let fullAtt = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  // today label
+  document.getElementById('today-date').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  // populate modal employee select
+  const sel = document.getElementById('att-emp-sel');
+  EMPLOYEES.forEach(e => sel.innerHTML += `<option>${e.name}</option>`);
+  document.getElementById('att-date').valueAsDate = new Date();
+
+  // attendance table
+  fullAtt = ATTENDANCE.map((r, i) => ({ ...r, dept: EMPLOYEES[i % EMPLOYEES.length].dept }));
+  renderAtt(fullAtt);
+
+  // build weekly chart (default = this week)
+  weekChart = new Chart(document.getElementById('weekChart'), {
+    type: 'bar',
+    data: buildWeekDataset('this'),
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+  setRangeLabel('this');
+  renderDeptBars('this');
+
+  // monthly trend chart
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'line',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+      datasets: [
+        { label:'Present %', data:[88,85,91,89,87,86], borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.07)', fill:true, tension:0.4, pointRadius:3 },
+        { label:'Absent %',  data:[7,9,5,7,8,8],       borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.07)',  fill:true, tension:0.4, pointRadius:3 },
+        { label:'WFH %',     data:[5,6,4,4,5,6],       borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.07)',fill:true, tension:0.4, pointRadius:3 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top', labels:{ boxWidth:10, font:{ size:11 } } } },
+      scales: {
+        y: { ticks:{ callback: v => v+'%' }, grid:{ color:'rgba(0,0,0,0.05)' } },
+        x: { grid:{ display:false } }
+      }
+    }
+  });
+});
+
+// ── Build chart.js dataset from period key ─────────────────────────────────
+function buildWeekDataset(period) {
+  const d = WEEKLY_DATA[period];
+  return {
+    labels: d.days,
+    datasets: [
+      { label:'Present %', data: d.present, backgroundColor:'#6366f1', borderRadius:6, borderSkipped:false },
+      { label:'Absent %',  data: d.absent,  backgroundColor:'#ef4444', borderRadius:6, borderSkipped:false },
+      { label:'Late %',    data: d.late,    backgroundColor:'#f59e0b', borderRadius:6, borderSkipped:false },
+    ]
+  };
+}
+
+// ── Called by the dropdown onchange ───────────────────────────────────────
+function updateWeekChart(period) {
+  const dataset = buildWeekDataset(period);
+  weekChart.data.labels   = dataset.labels;
+  weekChart.data.datasets = dataset.datasets;
+  weekChart.update();
+  setRangeLabel(period);
+  renderDeptBars(period);
+  updateKPIs(period);
+}
+
+function setRangeLabel(period) {
+  document.getElementById('week-range-label').textContent = WEEKLY_DATA[period].label;
+}
+
+// ── Re-render dept progress bars with period data ──────────────────────────
+function renderDeptBars(period) {
+  const dept  = WEEKLY_DATA[period].dept;
+  const colors = { 94:'#10b981', 91:'#10b981', 90:'#10b981', 88:'#3b82f6', 85:'#3b82f6',
+                   86:'#3b82f6', 93:'#10b981', 89:'#8b5cf6', 95:'#10b981', 98:'#10b981',
+                   100:'#10b981', 96:'#10b981', 82:'#f59e0b', 80:'#f59e0b', 79:'#ef4444' };
+  const getColor = v => v >= 90 ? '#10b981' : v >= 85 ? '#3b82f6' : v >= 80 ? '#f59e0b' : '#ef4444';
+  document.getElementById('dept-bars').innerHTML = Object.entries(dept).map(([name, val]) => `
+    <div>
+      <div class="d-flex justify-content-between fs-12 mb-1">
+        <span>${name}</span><span class="fw-700">${val}%</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-fill" style="width:${val}%;background:${getColor(val)}"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Update KPI numbers based on selected period ────────────────────────────
+function updateKPIs(period) {
+  const d   = WEEKLY_DATA[period];
+  const avg = arr => Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+  const total = 248;
+  document.getElementById('kpi-present').textContent = Math.round(total * avg(d.present) / 100);
+  document.getElementById('kpi-absent').textContent  = Math.round(total * avg(d.absent)  / 100);
+  document.getElementById('kpi-late').textContent    = Math.round(total * avg(d.late)    / 100);
+  // WFH stays roughly constant
+}
+
+// ── Attendance table helpers ───────────────────────────────────────────────
+function renderAtt(list) {
+  document.getElementById('att-tbody').innerHTML = list.map((r, i) => `
+    <tr>
+      <td><div class="d-flex align-items-center gap-2">${avatarHTML(r.emp, i)}<div><div class="emp-name">${r.emp}</div></div></div></td>
+      <td>${r.dept || ''}</td>
+      <td>${r.in}</td>
+      <td>${r.out}</td>
+      <td>${r.hrs || '—'}</td>
+      <td>${statusBadge(r.status)}</td>
+    </tr>`).join('');
+}
+
+function filterAtt(q) {
+  renderAtt(fullAtt.filter(r => r.emp.toLowerCase().includes(q.toLowerCase())));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Leave Management — PeopleOS HR</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.11.0/dist/tabler-icons.min.css"/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<div class="overlay" id="sidebar-overlay"></div>
+
+<aside id="sidebar">
+  <div class="sidebar-brand"><div class="brand-name">PeopleOS</div><div class="brand-sub">HR Management Platform</div></div>
+  <div class="nav-section-label">Overview</div>
+  <nav class="sidebar-nav">
+    <a href="../index.html"    class="nav-link"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+    <a href="employees.html"  class="nav-link"><i class="ti ti-users"></i> Team Directory</a>
+  </nav>
+  <div class="nav-section-label">Management</div>
+  <nav class="sidebar-nav">
+    <a href="attendance.html" class="nav-link"><i class="ti ti-clock"></i> Attendance</a>
+    <a href="leave.html"      class="nav-link active"><i class="ti ti-calendar-off"></i> Leave</a>
+    <a href="payroll.html"    class="nav-link"><i class="ti ti-credit-card"></i> Payroll</a>
+    <a href="performance.html"class="nav-link"><i class="ti ti-chart-line"></i> Performance</a>
+  </nav>
+  <div class="nav-section-label">Tools</div>
+  <nav class="sidebar-nav">
+    <a href="calendar.html"   class="nav-link"><i class="ti ti-calendar"></i> Calendar</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">AD</div>
+      <div><div class="user-name">Alex Davis</div><div class="user-role">HR Manager</div></div>
+    </div>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button id="sidebar-toggle" class="d-lg-none"><i class="ti ti-menu-2"></i></button>
+  <span class="page-title">Leave Management</span>
+  <!-- <div class="search-wrap d-none d-md-flex">
+    <i class="ti ti-search"></i><input type="text" placeholder="Search…"/>
+  </div> -->
+  <button class="btn btn-outline-secondary btn-sm"><i class="ti ti-bell"></i></button>
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#leaveModal">
+    <i class="ti ti-plus"></i> New Request
+  </button>
+</header>
+
+<div id="main-content">
+  <div class="content-inner">
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#fffbeb;color:#f59e0b;"><i class="ti ti-clock-pause"></i></div>
+          <div class="metric-label">Pending</div>
+          <div class="metric-value text-amber">7</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#ecfdf5;color:#10b981;"><i class="ti ti-circle-check"></i></div>
+          <div class="metric-label">Approved (Jun)</div>
+          <div class="metric-value text-green">23</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#fef2f2;color:#ef4444;"><i class="ti ti-circle-x"></i></div>
+          <div class="metric-label">Declined</div>
+          <div class="metric-value text-red">4</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:#eff6ff;color:#3b82f6;"><i class="ti ti-calendar-off"></i></div>
+          <div class="metric-label">Active Today</div>
+          <div class="metric-value">18</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="hr-tabs">
+      <button class="hr-tab active" onclick="switchTab('requests', this)">Requests</button>
+      <button class="hr-tab" onclick="switchTab('balance', this)">Leave Balance</button>
+      <button class="hr-tab" onclick="switchTab('history', this)">History</button>
+    </div>
+
+    <!-- TAB: REQUESTS -->
+    <div id="tab-requests">
+      <div class="card">
+        <div class="card-header-bar">
+          <h6 class="card-title">Leave Requests</h6>
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" style="width:auto" onchange="filterLeave(this.value)">
+              <option value="">All Status</option>
+              <option>Pending</option><option>Approved</option><option>Declined</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="hr-table">
+            <thead>
+              <tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="leave-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: BALANCE -->
+    <div id="tab-balance" style="display:none">
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header-bar"><h6 class="card-title">Leave Balance by Type</h6></div>
+            <div class="p-3" style="height:240px;"><canvas id="balanceChart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="card h-100">
+            <div class="card-header-bar"><h6 class="card-title">Policy Summary</h6></div>
+            <div class="p-3 d-flex flex-column gap-3 fs-13">
+              <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background:#f8fafc">
+                <span><span class="badge badge-blue me-2">Annual</span>Paid time off</span><span class="fw-700">25 days/yr</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background:#f8fafc">
+                <span><span class="badge badge-red me-2">Sick</span>Medical leave</span><span class="fw-700">12 days/yr</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background:#f8fafc">
+                <span><span class="badge badge-cyan me-2">WFH</span>Work from home</span><span class="fw-700">Unlimited</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background:#f8fafc">
+                <span><span class="badge badge-purple me-2">Maternity</span>Parental leave</span><span class="fw-700">90 days</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background:#f8fafc">
+                <span><span class="badge badge-gray me-2">Unpaid</span>Unpaid leave</span><span class="fw-700">As approved</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header-bar"><h6 class="card-title">Employee Leave Balance</h6></div>
+        <div class="table-responsive">
+          <table class="hr-table">
+            <thead><tr><th>Employee</th><th>Annual Entitlement</th><th>Used</th><th>Remaining</th><th>Sick Used</th><th>Carry Forward</th></tr></thead>
+            <tbody id="balance-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: HISTORY -->
+    <div id="tab-history" style="display:none">
+      <div class="row g-3">
+        <div class="col-12 col-lg-8">
+          <div class="card">
+            <div class="card-header-bar"><h6 class="card-title">Monthly Leave History — 2025</h6></div>
+            <div class="p-3" style="height:280px;"><canvas id="historyChart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-4">
+          <div class="card h-100">
+            <div class="card-header-bar"><h6 class="card-title">Leave by Type</h6></div>
+            <div class="p-3" style="height:280px;"><canvas id="typeChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- NEW LEAVE MODAL -->
+<div class="modal fade" id="leaveModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-calendar-plus me-2 text-accent"></i>New Leave Request</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Employee</label>
+            <select class="form-select" id="leave-emp-sel"></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Leave Type</label>
+            <select class="form-select">
+              <option>Annual Leave</option><option>Sick Leave</option><option>WFH</option>
+              <option>Unpaid Leave</option><option>Maternity/Paternity</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Days</label>
+            <input class="form-control" id="days-calc" readonly placeholder="Auto calculated"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">From</label>
+            <input class="form-control" type="date" id="leave-from" oninput="calcDays()"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">To</label>
+            <input class="form-control" type="date" id="leave-to" oninput="calcDays()"/>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Reason</label>
+            <textarea class="form-control" rows="3" placeholder="Brief description…"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="submitLeave()">Submit Request</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="../js/data.js"></script>
+<script>
+let chartsBuilt = {};
+let currentFilter = '';
+
+document.addEventListener('DOMContentLoaded', () => {
+  // populate emp select
+  const sel = document.getElementById('leave-emp-sel');
+  EMPLOYEES.forEach(e => sel.innerHTML += `<option>${e.name}</option>`);
+  renderLeaveTable(LEAVES);
+  renderBalanceTable();
+});
+
+function renderLeaveTable(list) {
+  document.getElementById('leave-tbody').innerHTML = list.map((r, i) => `
+    <tr id="lrow-${i}">
+      <td><div class="d-flex align-items-center gap-2">${avatarHTML(r.emp, i)}<span class="emp-name">${r.emp}</span></div></td>
+      <td>${statusBadge(r.type)}</td>
+      <td class="fs-13">${r.from}</td>
+      <td class="fs-13">${r.to}</td>
+      <td class="fw-700">${r.days}</td>
+      <td class="fs-13" style="max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.reason}</td>
+      <td id="lstatus-${i}">${statusBadge(r.status)}</td>
+      <td id="laction-${i}">
+        ${r.status === 'Pending'
+          ? `<button class="btn btn-sm btn-outline-success me-1" onclick="actLeave(${i}, true)"><i class="ti ti-check"></i></button>
+             <button class="btn btn-sm btn-outline-danger" onclick="actLeave(${i}, false)"><i class="ti ti-x"></i></button>`
+          : `<span class="fs-12 text-muted-hr">Actioned</span>`
+        }
+      </td>
+    </tr>`).join('');
+}
+
+function renderBalanceTable() {
+  document.getElementById('balance-tbody').innerHTML = EMPLOYEES.slice(0, 10).map((e, i) => {
+    const used = 3 + (i * 2) % 11;
+    return `<tr>
+      <td><div class="d-flex align-items-center gap-2">${avatarHTML(e.name, i)}<span class="emp-name">${e.name}</span></div></td>
+      <td>25 days</td>
+      <td>${used} days</td>
+      <td class="text-green fw-700">${25 - used} days</td>
+      <td>${i % 4} days</td>
+      <td>5 days</td>
+    </tr>`;
+  }).join('');
+}
+
+function actLeave(idx, approve) {
+  document.getElementById('lstatus-' + idx).innerHTML = approve ? statusBadge('Approved') : statusBadge('Declined');
+  document.getElementById('laction-'  + idx).innerHTML = '<span class="fs-12 text-muted-hr">Actioned</span>';
+}
+
+function filterLeave(status) {
+  const filtered = status ? LEAVES.filter(l => l.status === status) : LEAVES;
+  renderLeaveTable(filtered);
+}
+
+function calcDays() {
+  const f = document.getElementById('leave-from').value;
+  const t = document.getElementById('leave-to').value;
+  if (f && t) {
+    const d = Math.max(1, Math.round((new Date(t) - new Date(f)) / 86400000) + 1);
+    document.getElementById('days-calc').value = d + ' day' + (d !== 1 ? 's' : '');
+  }
+}
+
+function submitLeave() {
+  bootstrap.Modal.getInstance(document.getElementById('leaveModal')).hide();
+  alert('Leave request submitted successfully!');
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.hr-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-requests').style.display = tab === 'requests' ? '' : 'none';
+  document.getElementById('tab-balance').style.display  = tab === 'balance'  ? '' : 'none';
+  document.getElementById('tab-history').style.display  = tab === 'history'  ? '' : 'none';
+
+  if (tab === 'balance' && !chartsBuilt.balance) {
+    chartsBuilt.balance = true;
+    new Chart(document.getElementById('balanceChart'), {
+      type: 'bar',
+      data: {
+        labels: EMPLOYEES.slice(0, 8).map(e => e.name.split(' ')[0]),
+        datasets: [
+          { label: 'Used',      data: [5,8,3,12,2,6,4,9],  backgroundColor: '#6366f1', borderRadius: 5, stack: 'a' },
+          { label: 'Remaining', data: [20,17,22,13,23,19,21,16], backgroundColor: '#e0e7ff', borderRadius: 5, stack: 'a' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' } } }
+      }
+    });
+  }
+
+  if (tab === 'history' && !chartsBuilt.history) {
+    chartsBuilt.history = true;
+    new Chart(document.getElementById('historyChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+        datasets: [
+          { label: 'Annual', data: [12,8,15,10,14,18], backgroundColor: '#6366f1', borderRadius: 5 },
+          { label: 'Sick',   data: [5,9,4,7,6,8],      backgroundColor: '#ef4444', borderRadius: 5 },
+          { label: 'WFH',    data: [20,18,22,25,19,24], backgroundColor: '#06b6d4', borderRadius: 5 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+        scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }, x: { grid: { display: false } } }
+      }
+    });
+    new Chart(document.getElementById('typeChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Annual','Sick','WFH','Unpaid','Maternity'],
+        datasets: [{ data: [108,39,128,12,18], backgroundColor: ['#6366f1','#ef4444','#06b6d4','#64748b','#8b5cf6'], borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calendar — PeopleOS HR</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.11.0/dist/tabler-icons.min.css"/>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .cal-header-cell { background:#f8fafc; padding:10px 8px; text-align:center; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+    .cal-cell { background:#fff; min-height:100px; padding:8px; cursor:pointer; transition:background .12s; }
+    .cal-cell:hover { background:#f8fafc; }
+    .cal-cell.other-month { background:#fafafa; }
+    .cal-cell.other-month .cal-num { opacity:.3; }
+    .cal-cell.selected { background:#eff6ff!important; outline:2px solid var(--accent); outline-offset:-2px; }
+    .cal-num { font-size:13px; font-weight:600; margin-bottom:5px; display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%; }
+    .cal-num.today { background:var(--accent); color:#fff; }
+    .cal-event { font-size:10px; font-weight:600; padding:2px 5px; border-radius:3px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; cursor:pointer; }
+    .cal-event.leave   { background:#fffbeb; color:#92400e; }
+    .cal-event.meeting { background:#eff6ff; color:#1e40af; }
+    .cal-event.holiday { background:#ecfdf5; color:#065f46; }
+    .cal-event.review  { background:#f5f3ff; color:#5b21b6; }
+    .event-dot { width:7px; height:7px; border-radius:50%; display:inline-block; flex-shrink:0; }
+    @media(max-width:600px){ .cal-cell{ min-height:60px; padding:4px; } .cal-event{ display:none; } }
+  </style>
+</head>
+<body>
+
+<div class="overlay" id="sidebar-overlay"></div>
+
+<aside id="sidebar">
+  <div class="sidebar-brand"><div class="brand-name">PeopleOS</div><div class="brand-sub">HR Management Platform</div></div>
+  <div class="nav-section-label">Overview</div>
+  <nav class="sidebar-nav">
+    <a href="../index.html"    class="nav-link"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+    <a href="employees.html"  class="nav-link"><i class="ti ti-users"></i> Team Directory</a>
+  </nav>
+  <div class="nav-section-label">Management</div>
+  <nav class="sidebar-nav">
+    <a href="attendance.html" class="nav-link"><i class="ti ti-clock"></i> Attendance</a>
+    <a href="leave.html"      class="nav-link"><i class="ti ti-calendar-off"></i> Leave</a>
+    <a href="payroll.html"    class="nav-link"><i class="ti ti-credit-card"></i> Payroll</a>
+    <a href="performance.html"class="nav-link"><i class="ti ti-chart-line"></i> Performance</a>
+  </nav>
+  <div class="nav-section-label">Tools</div>
+  <nav class="sidebar-nav">
+    <a href="calendar.html"   class="nav-link active"><i class="ti ti-calendar"></i> Calendar</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">AD</div>
+      <div><div class="user-name">Alex Davis</div><div class="user-role">HR Manager</div></div>
+    </div>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button id="sidebar-toggle" class="d-lg-none"><i class="ti ti-menu-2"></i></button>
+  <span class="page-title">Company Calendar</span>
+  <div class="search-wrap d-none d-md-flex">
+    <i class="ti ti-search"></i><input type="text" placeholder="Search events…" oninput="searchEvents(this.value)"/>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm"><i class="ti ti-bell"></i></button>
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addEventModal">
+    <i class="ti ti-plus"></i> Add Event
+  </button>
+</header>
+
+<div id="main-content">
+  <div class="content-inner">
+
+    <div class="row g-3">
+      <!-- LEFT: CALENDAR -->
+      <div class="col-12 col-xl-9">
+        <div class="card">
+          <!-- Cal Toolbar -->
+          <div class="card-header-bar flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(-1)"><i class="ti ti-chevron-left"></i></button>
+              <h6 class="card-title mb-0" id="cal-month-label" style="min-width:160px;text-align:center"></h6>
+              <button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(1)"><i class="ti ti-chevron-right"></i></button>
+              <button class="btn btn-sm btn-outline-primary ms-2" onclick="goToday()">Today</button>
+            </div>
+            <div class="d-flex gap-3 ms-auto flex-wrap">
+              <span class="d-flex align-items-center gap-1 fs-12"><span class="event-dot" style="background:#fbbf24"></span> Leave</span>
+              <span class="d-flex align-items-center gap-1 fs-12"><span class="event-dot" style="background:#60a5fa"></span> Meeting</span>
+              <span class="d-flex align-items-center gap-1 fs-12"><span class="event-dot" style="background:#34d399"></span> Holiday</span>
+              <span class="d-flex align-items-center gap-1 fs-12"><span class="event-dot" style="background:#a78bfa"></span> Review</span>
+            </div>
+          </div>
+          <!-- Filter chips -->
+          <div class="px-4 pt-3 pb-1 d-flex gap-2 flex-wrap">
+            <button class="btn btn-sm btn-primary filter-chip active" data-type="all"   onclick="setFilter('all',this)">All</button>
+            <button class="btn btn-sm btn-outline-secondary filter-chip" data-type="leave"   onclick="setFilter('leave',this)">Leave</button>
+            <button class="btn btn-sm btn-outline-secondary filter-chip" data-type="meeting" onclick="setFilter('meeting',this)">Meetings</button>
+            <button class="btn btn-sm btn-outline-secondary filter-chip" data-type="holiday" onclick="setFilter('holiday',this)">Holidays</button>
+            <button class="btn btn-sm btn-outline-secondary filter-chip" data-type="review"  onclick="setFilter('review',this)">Reviews</button>
+          </div>
+          <div class="p-3">
+            <div class="cal-grid" id="cal-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: SIDEBAR PANEL -->
+      <div class="col-12 col-xl-3 d-flex flex-column gap-3">
+
+        <!-- Mini Date Info -->
+        <div class="card p-3 text-center">
+          <div class="fw-800" style="font-size:42px;line-height:1;color:var(--accent)" id="mini-day"></div>
+          <div class="fw-600 fs-13 mt-1" id="mini-month-year"></div>
+          <div class="fs-12 text-muted-hr mt-1" id="mini-weekday"></div>
+          <hr/>
+          <div class="fs-12 text-muted-hr">Selected Date Events</div>
+          <div id="selected-events" class="mt-2 d-flex flex-column gap-1 text-start"></div>
+        </div>
+
+        <!-- Upcoming Events -->
+        <div class="card">
+          <div class="card-header-bar"><h6 class="card-title">Upcoming Events</h6></div>
+          <div class="p-3 d-flex flex-column gap-2" id="upcoming-list"></div>
+        </div>
+
+        <!-- Monthly Summary -->
+        <div class="card p-3">
+          <div class="fw-700 fs-13 mb-3">This Month Summary</div>
+          <div class="d-flex flex-column gap-2 fs-13">
+            <div class="d-flex justify-content-between">
+              <span><span class="event-dot me-1" style="background:#fbbf24;display:inline-block;width:8px;height:8px;border-radius:50%"></span>Leave days</span>
+              <span class="fw-700" id="sum-leave">—</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span><span class="event-dot me-1" style="background:#60a5fa;display:inline-block;width:8px;height:8px;border-radius:50%"></span>Meetings</span>
+              <span class="fw-700" id="sum-meeting">—</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span><span class="event-dot me-1" style="background:#34d399;display:inline-block;width:8px;height:8px;border-radius:50%"></span>Holidays</span>
+              <span class="fw-700" id="sum-holiday">—</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span><span class="event-dot me-1" style="background:#a78bfa;display:inline-block;width:8px;height:8px;border-radius:50%"></span>Reviews</span>
+              <span class="fw-700" id="sum-review">—</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ADD EVENT MODAL -->
+<div class="modal fade" id="addEventModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-calendar-plus me-2 text-accent"></i>Add Event</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12"><label class="form-label">Event Title</label><input class="form-control" placeholder="e.g. Team Meeting" id="evt-title"/></div>
+          <div class="col-6">
+            <label class="form-label">Type</label>
+            <select class="form-select" id="evt-type">
+              <option value="meeting">Meeting</option>
+              <option value="leave">Leave</option>
+              <option value="holiday">Holiday</option>
+              <option value="review">Review</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label">Date</label><input class="form-control" type="date" id="evt-date"/></div>
+          <div class="col-6"><label class="form-label">Start Time</label><input class="form-control" type="time" value="09:00"/></div>
+          <div class="col-6"><label class="form-label">End Time</label><input class="form-control" type="time" value="10:00"/></div>
+          <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" rows="2" placeholder="Optional details…"></textarea></div>
+          <div class="col-12">
+            <label class="form-label">Attendees</label>
+            <select class="form-select" multiple id="evt-attendees" style="height:90px">
+              <!-- filled by JS -->
+            </select>
+            <div class="fs-11 text-muted-hr mt-1">Hold Ctrl/Cmd to select multiple</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="addEvent()">Add Event</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EVENT DETAIL MODAL -->
+<div class="modal fade" id="eventDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fs-14" id="evt-detail-title">Event</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="evt-detail-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteEvent()"><i class="ti ti-trash"></i> Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../js/data.js"></script>
+<script>
+// Extended event data
+let EVENTS = {
+  '2025-6-3':  [{ t:'meeting', l:'Sprint Planning',     desc:'Engineering sprint kick-off', time:'10:00' }],
+  '2025-6-5':  [{ t:'holiday', l:'World Environment Day',desc:'Awareness day',              time:'All day' }],
+  '2025-6-9':  [{ t:'leave',   l:'Carlos: Leave',        desc:'Sick leave',                 time:'All day' }],
+  '2025-6-10': [{ t:'leave',   l:'Sara: Leave',          desc:'Annual leave start',         time:'All day' }],
+  '2025-6-11': [{ t:'meeting', l:'Product Roadmap',      desc:'Q3 roadmap review',          time:'14:00' }],
+  '2025-6-12': [{ t:'meeting', l:'All-Hands Sync',       desc:'Monthly company all-hands',  time:'11:00' },
+                { t:'leave',   l:'Tom: Leave',            desc:'Unpaid leave',               time:'All day' }],
+  '2025-6-13': [{ t:'review',  l:'Sara Performance',     desc:'Q2 review session',          time:'10:30' }],
+  '2025-6-14': [{ t:'meeting', l:'James 5yr Anniv.',     desc:'Celebration lunch',          time:'13:00' }],
+  '2025-6-15': [{ t:'holiday', l:'Company Founder Day',  desc:'Annual company holiday',     time:'All day' },
+                { t:'leave',   l:'Sara: Leave',           desc:'Continued leave',            time:'All day' }],
+  '2025-6-16': [{ t:'review',  l:'Mike Performance',     desc:'Q2 review session',          time:'09:00' }],
+  '2025-6-18': [{ t:'leave',   l:'Nina: Leave',          desc:'Annual leave',               time:'All day' }],
+  '2025-6-19': [{ t:'meeting', l:'Design Review',        desc:'UI/UX quarterly review',     time:'15:00' }],
+  '2025-6-20': [{ t:'review',  l:'Perf. Reviews Day',    desc:'Mass review sessions',       time:'09:00–17:00' },
+                { t:'leave',   l:'Sara: Leave',           desc:'Continued leave',            time:'All day' }],
+  '2025-6-22': [{ t:'leave',   l:'Carlos: Leave',        desc:'Annual leave',               time:'All day' }],
+  '2025-6-24': [{ t:'meeting', l:'Finance Audit Prep',   desc:'Pre-audit meeting',          time:'10:00' }],
+  '2025-6-25': [{ t:'meeting', l:'Q3 Planning',          desc:'Quarterly business planning',time:'09:00' }],
+  '2025-6-27': [{ t:'review',  l:'Nina Performance',     desc:'Q2 review session',          time:'14:00' }],
+  '2025-6-30': [{ t:'leave',   l:'Amy: Leave',           desc:'Summer leave start',         time:'All day' },
+                { t:'meeting', l:'Month-End Wrap',        desc:'June retrospective',         time:'16:00' }],
+};
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAY_NAMES   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+let calMonth = 5, calYear = 2025;
+let activeFilter = 'all';
+let selectedDate = null;
+let detailModal, addModal;
+
+document.addEventListener('DOMContentLoaded', () => {
+  detailModal = new bootstrap.Modal(document.getElementById('eventDetailModal'));
+  addModal    = new bootstrap.Modal(document.getElementById('addEventModal'));
+
+  // populate attendees select
+  const sel = document.getElementById('evt-attendees');
+  EMPLOYEES.forEach(e => sel.innerHTML += `<option>${e.name}</option>`);
+
+  // set default date for add event
+  document.getElementById('evt-date').valueAsDate = new Date();
+
+  renderCalendar();
+  renderUpcoming();
+  updateMiniPanel(new Date());
+  updateSummary();
+});
+
+function renderCalendar() {
+  document.getElementById('cal-month-label').textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
+  const firstDay     = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth  = new Date(calYear, calMonth + 1, 0).getDate();
+  const daysInPrev   = new Date(calYear, calMonth, 0).getDate();
+  const today        = new Date();
+
+  let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+    .map(d => `<div class="cal-header-cell">${d}</div>`).join('');
+
+  // prev month overflow
+  for (let i = 0; i < firstDay; i++) {
+    const d = daysInPrev - firstDay + 1 + i;
+    html += `<div class="cal-cell other-month"><span class="cal-num">${d}</span></div>`;
+  }
+
+  // current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = today.getDate() === d && today.getMonth() === calMonth && today.getFullYear() === calYear;
+    const key = `${calYear}-${calMonth + 1}-${d}`;
+    const dateStr = `${calYear}-${String(calMonth + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isSelected = selectedDate === dateStr;
+    const evs = (EVENTS[key] || [])
+      .filter(e => activeFilter === 'all' || e.t === activeFilter)
+      .map(e => `<span class="cal-event ${e.t}" onclick="showEventDetail(event,'${key}',this)">${e.l}</span>`)
+      .join('');
+    html += `<div class="cal-cell${isSelected ? ' selected' : ''}" onclick="selectDay('${dateStr}','${key}')">
+      <span class="cal-num${isToday ? ' today' : ''}">${d}</span>${evs}
+    </div>`;
+  }
+
+  // next month overflow
+  const total = firstDay + daysInMonth;
+  const rem   = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let i = 1; i <= rem; i++) {
+    html += `<div class="cal-cell other-month"><span class="cal-num">${i}</span></div>`;
+  }
+
+  document.getElementById('cal-grid').innerHTML = html;
+  updateSummary();
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0)  { calMonth = 11; calYear--; }
+  selectedDate = null;
+  renderCalendar();
+  renderUpcoming();
+}
+
+function goToday() {
+  const t = new Date();
+  calMonth = t.getMonth();
+  calYear  = t.getFullYear();
+  selectedDate = null;
+  renderCalendar();
+  renderUpcoming();
+  updateMiniPanel(t);
+}
+
+function setFilter(type, el) {
+  activeFilter = type;
+  document.querySelectorAll('.filter-chip').forEach(b => {
+    b.classList.remove('btn-primary','active');
+    b.classList.add('btn-outline-secondary');
+  });
+  el.classList.remove('btn-outline-secondary');
+  el.classList.add('btn-primary','active');
+  renderCalendar();
+}
+
+function selectDay(dateStr, key) {
+  selectedDate = dateStr;
+  renderCalendar();
+  const [y, m, d] = dateStr.split('-').map(Number);
+  updateMiniPanel(new Date(y, m - 1, d));
+  // show events for selected day
+  const evs = EVENTS[key] || [];
+  const container = document.getElementById('selected-events');
+  if (evs.length === 0) {
+    container.innerHTML = '<div class="fs-12 text-muted-hr text-center">No events</div>';
+  } else {
+    container.innerHTML = evs.map(e =>
+      `<span class="cal-event ${e.t}">${e.l} ${e.time ? '<span style="opacity:.7">· '+e.time+'</span>' : ''}</span>`
+    ).join('');
+  }
+}
+
+function updateMiniPanel(date) {
+  document.getElementById('mini-day').textContent       = date.getDate();
+  document.getElementById('mini-month-year').textContent = `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+  document.getElementById('mini-weekday').textContent    = DAY_NAMES[date.getDay()];
+}
+
+function renderUpcoming() {
+  const container = document.getElementById('upcoming-list');
+  const items = [];
+  for (const [key, evs] of Object.entries(EVENTS)) {
+    const [y, m, d] = key.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    const today = new Date(); today.setHours(0,0,0,0);
+    if (date >= today && y === calYear && (m - 1) === calMonth) {
+      evs.forEach(e => items.push({ date, label: e.l, type: e.t, time: e.time, key }));
+    }
+  }
+  items.sort((a, b) => a.date - b.date);
+  if (items.length === 0) {
+    container.innerHTML = '<div class="fs-12 text-muted-hr text-center">No upcoming events</div>';
+    return;
+  }
+  container.innerHTML = items.slice(0, 6).map(item => {
+    const typeColors = { leave:'#fbbf24', meeting:'#60a5fa', holiday:'#34d399', review:'#a78bfa' };
+    return `<div class="d-flex align-items-start gap-2 p-2 rounded-3" style="background:#f8fafc">
+      <div class="event-dot mt-1 flex-shrink-0" style="background:${typeColors[item.type]||'#cbd5e1'};width:8px;height:8px;border-radius:50%"></div>
+      <div>
+        <div class="fw-600 fs-12">${item.label}</div>
+        <div class="fs-11 text-muted-hr">${item.date.getDate()} ${MONTH_NAMES[item.date.getMonth()].slice(0,3)}${item.time ? ' · ' + item.time : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateSummary() {
+  const counts = { leave:0, meeting:0, holiday:0, review:0 };
+  for (const [key, evs] of Object.entries(EVENTS)) {
+    const [y, m] = key.split('-').map(Number);
+    if (y === calYear && (m - 1) === calMonth) {
+      evs.forEach(e => { if (counts[e.t] !== undefined) counts[e.t]++; });
+    }
+  }
+  document.getElementById('sum-leave').textContent   = counts.leave;
+  document.getElementById('sum-meeting').textContent = counts.meeting;
+  document.getElementById('sum-holiday').textContent = counts.holiday;
+  document.getElementById('sum-review').textContent  = counts.review;
+}
+
+function showEventDetail(e, key, span) {
+  e.stopPropagation();
+  const evIdx = Array.from(span.parentElement.querySelectorAll('.cal-event')).indexOf(span);
+  const ev = (EVENTS[key] || [])[evIdx];
+  if (!ev) return;
+  document.getElementById('evt-detail-title').textContent = ev.l;
+  const typeLabel = { leave:'Leave', meeting:'Meeting', holiday:'Holiday', review:'Performance Review' };
+  document.getElementById('evt-detail-body').innerHTML = `
+    <div class="d-flex flex-column gap-2 fs-13">
+      <div><span class="cal-event ${ev.t} d-inline-block">${typeLabel[ev.t] || ev.t}</span></div>
+      ${ev.time ? `<div class="d-flex gap-2"><i class="ti ti-clock text-muted-hr"></i><span>${ev.time}</span></div>` : ''}
+      ${ev.desc ? `<div class="d-flex gap-2"><i class="ti ti-info-circle text-muted-hr"></i><span>${ev.desc}</span></div>` : ''}
+      <div class="d-flex gap-2"><i class="ti ti-calendar text-muted-hr"></i><span>${key.split('-').reverse().join('/')}</span></div>
+    </div>`;
+  detailModal.show();
+}
+
+function deleteEvent() {
+  detailModal.hide();
+  alert('Event deleted.');
+}
+
+function addEvent() {
+  const title = document.getElementById('evt-title').value.trim();
+  const type  = document.getElementById('evt-type').value;
+  const date  = document.getElementById('evt-date').value;
+  if (!title || !date) { alert('Please enter a title and date.'); return; }
+  const [y, m, d] = date.split('-').map(Number);
+  const key = `${y}-${m}-${d}`;
+  if (!EVENTS[key]) EVENTS[key] = [];
+  EVENTS[key].push({ t: type, l: title, desc: '', time: '' });
+  addModal.hide();
+  renderCalendar();
+  renderUpcoming();
+  document.getElementById('evt-title').value = '';
+  alert('Event added successfully!');
+}
+
+function searchEvents(q) {
+  if (!q) { renderCalendar(); return; }
+  q = q.toLowerCase();
+  // highlight matching events visually
+  document.querySelectorAll('.cal-event').forEach(el => {
+    el.style.opacity = el.textContent.toLowerCase().includes(q) ? '1' : '0.2';
+  });
+}
+</script>
+</body>
+</html>
